@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.png" alt="slopfree" width="100%"></p>
+
 # slopfree
 
 Measure AI-sounding prose and rewrite it into something a person would write.
