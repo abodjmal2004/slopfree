@@ -55,3 +55,18 @@ def test_grades_cover_the_whole_range():
     assert grade_for(45) == "mixed"
     assert grade_for(60) == "suspect"
     assert grade_for(90) == "generated"
+
+
+def test_sentence_flags_point_at_reasons():
+    from noslop.metrics import sentence_flags
+
+    flags = sentence_flags(GENERATED)
+    assert flags
+    reasons = " ".join(reason for _sentence, reasons in flags for reason in reasons)
+    assert "phrase" in reasons
+
+
+def test_clean_text_has_no_flags():
+    from noslop.metrics import sentence_flags
+
+    assert sentence_flags("I went home. It rained.") == []

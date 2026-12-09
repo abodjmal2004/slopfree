@@ -66,6 +66,13 @@ The score is a weighted sum of seven measured signals:
 | opener repetition | how often the same first word starts a sentence | `The … The … The …` |
 
 `--json` returns every number, so you can plot it, gate CI on it, or diff two drafts.
+`--explain` prints the sentences that carried each signal, so you know where to start:
+
+```
+$ noslop check post.md --explain
+  · Furthermore, teams that leverage comprehensive telemetry are able to delve into the root...
+      phrase: delve into, phrase: delve
+```
 
 ## The rewrite
 
@@ -78,6 +85,8 @@ noslop rewrite post.md --level 3    # + dashes and semicolons broken up, intensi
 ```
 
 ```bash
+noslop rewrite post.md --tone academic   # keep the expanded, formal register
+noslop rewrite post.md --audit           # measure, rewrite again while still above 55
 noslop rewrite post.md --diff       # review before you keep it
 noslop rewrite post.md --in-place   # write it back
 noslop rewrite docs/ --output clean.md
@@ -94,6 +103,14 @@ What it does, in order:
 3. **Rhythm** — spaced em dashes become commas, semicolons become full stops, weak
    intensifiers (`very`, `really`, `basically`) are dropped, sentences over 22 words are
    split again.
+
+Five tone presets change how much mess gets added: `casual` and `marketing` contract hard and
+split at 18–20 words, `technical` sits in the middle, `professional` leaves intensifiers alone,
+`academic` keeps the expanded forms (`it is`, `do not`) and splits only past 32 words.
+
+`--audit` closes the loop: it measures the output and runs another pass while the score is
+still above 55, at most twice. That is the "self-audit" idea from the humanizer projects —
+the difference is that here it is a number you can inspect, not a claim.
 
 It never invents a claim, never reorders an argument, and never touches code.
 
@@ -186,6 +203,23 @@ This is the part most tools in this space skip.
   rules, journal policies and employer contracts are about disclosure, not about style
   detection. This tool makes text read more like a person wrote it; it does not make
   undisclosed use acceptable.
+
+## What this borrows, and from where
+
+This is not a wrapper around another tool. The design merges what works in the open-source
+humanizer projects and drops what does not:
+
+- **Perplexity and burstiness as the target**, not a phrase blocklist (the framing used by
+  Humanizer Pro and most commercial humanizers). Here burstiness is measured directly and
+  reported, instead of being claimed.
+- **Tone presets** for academic, technical, marketing and casual registers, the one feature
+  every humanizer has and every linter lacks.
+- **A self-audit pass** — measure, rewrite, measure again — instead of a single blind rewrite.
+- **Forensic per-sentence flags** (`--explain`), borrowed from the detector side of the field,
+  so a rewrite starts from evidence instead of a vibe.
+- **What is deliberately dropped**: round-trip translation as a default (see below), random
+  synonym substitution (it produces text that reads like a thesaurus), and any claim of a
+  guaranteed detector result.
 
 ## Roadmap
 

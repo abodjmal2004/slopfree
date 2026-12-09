@@ -98,3 +98,27 @@ def test_diff_is_unified():
     lines = diff_lines("one two.", "one two three.")
     assert lines[0].startswith("---")
     assert any(line.startswith("+") for line in lines)
+
+
+def test_academic_tone_keeps_expanded_forms():
+    result = rewrite("It is clear. We do not know.", level=2, tone="academic")
+    assert "It is clear" in result.text
+    assert "do not" in result.text
+
+
+def test_casual_tone_contracts():
+    result = rewrite("It is clear. We do not know.", level=2, tone="casual")
+    assert "It's clear" in result.text
+    assert "don't" in result.text
+
+
+def test_unknown_tone_is_rejected():
+    with pytest.raises(ValueError):
+        rewrite("Text.", tone="pirate")
+
+
+def test_audit_runs_until_the_score_drops():
+    result = rewrite(SAMPLE, level=3, audit=True)
+    assert result.after is not None
+    assert result.after.score <= result.before.score
+    assert result.tone == "neutral"

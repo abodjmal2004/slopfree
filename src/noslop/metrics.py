@@ -167,3 +167,27 @@ def grade_for(score: int) -> str:
 
 def is_connective_opener(sentence: str) -> bool:
     return sentence.strip().split(" ", 1)[0].rstrip(",") in OPENERS
+
+
+def sentence_flags(text: str) -> list[tuple[str, list[str]]]:
+    """Per-sentence reasons, so `--explain` can point at the line that triggered a signal."""
+    from .rules import phrase_density
+
+    flagged: list[tuple[str, list[str]]] = []
+    for sentence in sentences_of(text):
+        reasons: list[str] = []
+        length = len(words(sentence))
+        if length > 28:
+            reasons.append(f"long ({length} words)")
+        if "—" in sentence:
+            reasons.append("em dash")
+        if ";" in sentence:
+            reasons.append("semicolon")
+        _rate, hits = phrase_density(sentence)
+        for _pattern, matched in hits[:2]:
+            reasons.append(f"phrase: {matched}")
+        if HEDGES.search(sentence):
+            reasons.append("hedge")
+        if reasons:
+            flagged.append((sentence, reasons))
+    return flagged

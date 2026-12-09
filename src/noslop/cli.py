@@ -8,8 +8,9 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .metrics import Report, analyze
+from .metrics import Report, analyze, sentence_flags
 from .rewrite import LEVEL_NAMES, MAX_LEVEL, diff_lines, rewrite
+from .rules import TONES
 
 EXIT_OK = 0
 EXIT_FINDINGS = 1
@@ -52,6 +53,16 @@ def _print_report(name: str, report: Report) -> None:
         print(f"  phrases: {', '.join(report.top_phrases)}")
 
 
+def _print_flags(text: str) -> None:
+    flags = sentence_flags(text)
+    if not flags:
+        print("  no flagged sentences")
+        return
+    for sentence, reasons in flags[:12]:
+        excerpt = sentence if len(sentence) <= 88 else sentence[:85] + "..."
+        print(f"  · {excerpt}\n      {', '.join(reasons)}")
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     files = _read(args.paths)
     worst = 0
@@ -63,6 +74,8 @@ def cmd_check(args: argparse.Namespace) -> int:
         if args.json:
             continue
         _print_report(str(path), report)
+        if args.explain:
+            _print_flags(text)
     if args.json:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
     threshold = args.max_score
@@ -80,6 +93,8 @@ def cmd_score(args: argparse.Namespace) -> int:
         print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
     else:
         _print_report("stdin" if args.stdin else "text", report)
+        if args.explain:
+            _print_flags(text)
     return EXIT_OK
 
 
@@ -93,7 +108,9 @@ def cmd_rewrite(args: argparse.Namespace) -> int:
 
             languages = tuple(part.strip() for part in args.roundtrip.split(",") if part.strip())
             text = roundtrip(text, languages=languages)
-        result = rewrite(text, level=args.level, measure=not args.no_score)
+        result = rewrite(
+            text, level=args.level, tone=args.tone, audit=args.audit, measure=not args.no_score
+        )
         if args.diff:
             print("\n".join(diff_lines(text, result.text)))
         elif not args.in_place and not args.output:
@@ -123,6 +140,7 @@ def build_parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="score files and list the signals")
     check.add_argument("paths", nargs="+", help="markdown or text files, or directories")
     check.add_argument("--json", action="store_true", help="machine readable output")
+    check.add_argument("--explain", action="store_true", help="list the flagged sentences")
     check.add_argument(
         "--max-score",
         type=int,
@@ -136,6 +154,7 @@ def build_parser() -> argparse.ArgumentParser:
     score.add_argument("text", nargs="*", help="text to score")
     score.add_argument("--stdin", action="store_true", help="read the text from stdin")
     score.add_argument("--json", action="store_true")
+    score.add_argument("--explain", action="store_true")
     score.set_defaults(func=cmd_score)
 
     rw = sub.add_parser("rewrite", help="rewrite prose and report the score change")
@@ -151,6 +170,17 @@ def build_parser() -> argparse.ArgumentParser:
     rw.add_argument("--in-place", action="store_true", help="overwrite the input files")
     rw.add_argument("-o", "--output", help="write the result to a single file")
     rw.add_argument("--diff", action="store_true", help="print a unified diff instead")
+    rw.add_argument(
+        "--tone",
+        choices=sorted(TONES),
+        default="neutral",
+        help="how much mess to add: casual, technical, professional, academic, marketing",
+    )
+    rw.add_argument(
+        "--audit",
+        action="store_true",
+        help="re-measure and run another pass while the score is still above 55",
+    )
     rw.add_argument("--no-score", action="store_true", help="skip the before/after measurement")
     rw.add_argument("-q", "--quiet", action="store_true")
     rw.add_argument(

@@ -187,3 +187,19 @@ HEDGES = re.compile(
     r"it should be noted|arguably|essentially|in many ways|to some extent)\b",
     re.IGNORECASE,
 )
+
+
+# ---------------------------------------------------------------------------
+# Tone presets. Same engine, different amount of mess.
+# contract: apply contractions; split: sentence length limit;
+# intensifiers: drop "very/really/basically"; connectives: delete leading "Moreover,"
+# ---------------------------------------------------------------------------
+
+TONES: dict[str, dict[str, bool | int]] = {
+    "neutral": {"contract": True, "split": 28, "intensifiers": True, "connectives": True},
+    "casual": {"contract": True, "split": 20, "intensifiers": True, "connectives": True},
+    "technical": {"contract": True, "split": 26, "intensifiers": True, "connectives": True},
+    "professional": {"contract": True, "split": 28, "intensifiers": False, "connectives": True},
+    "academic": {"contract": False, "split": 32, "intensifiers": False, "connectives": True},
+    "marketing": {"contract": True, "split": 18, "intensifiers": True, "connectives": True},
+}

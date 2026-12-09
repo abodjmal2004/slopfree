@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import metrics
-from .rules import CONTRACTIONS, OPENERS, VOCABULARY, WEAK_INTENSIFIERS, WORDY, Rule
+from .rules import CONTRACTIONS, OPENERS, TONES, VOCABULARY, WEAK_INTENSIFIERS, WORDY, Rule
 from .segment import mask
 from .text import word_count
 
@@ -45,6 +45,7 @@ SENTENCE_CONNECTIVES = re.compile(
 class RewriteResult:
     text: str
     level: int
+    tone: str = "neutral"
     changes: list[str] = field(default_factory=list)
     before: metrics.Report | None = None
     after: metrics.Report | None = None
@@ -128,15 +129,17 @@ def _split_long_sentence(sentence: str, max_words: int, changes: list[str]) -> l
     return parts
 
 
-def _rewrite_block(block: str, level: int, changes: list[str]) -> str:
+def _rewrite_block(block: str, level: int, tone: str, changes: list[str]) -> str:
+    cfg = TONES[tone]
     for rule in VOCABULARY:
         block = _apply(block, rule, changes)
 
-    if level >= 2:
+    if level >= 2 and cfg["connectives"]:
         block = SENTENCE_CONNECTIVES.sub("", block)
+    if level >= 2:
         for rule in WORDY:
             block = _apply(block, rule, changes)
-        for long_form, short_form in CONTRACTIONS:
+        for long_form, short_form in (CONTRACTIONS if cfg["contract"] else ()):
             pattern = re.compile(rf"\b{re.escape(long_form)}\b", re.IGNORECASE)
             block = pattern.sub(
                 lambda m, s=short_form: _match_case(m.group(0), s), block
@@ -149,10 +152,11 @@ def _rewrite_block(block: str, level: int, changes: list[str]) -> str:
         block = block.replace(" — ", ", ").replace("—", ", ").replace("–", "-")
         block = re.sub(r";\s+", ". ", block)
         block = _capitalize_sentences(block)
-        block = WEAK_INTENSIFIERS.sub("", block)
+        if cfg["intensifiers"]:
+            block = WEAK_INTENSIFIERS.sub("", block)
 
     if level >= 2:
-        limit = 28 if level == 2 else 22
+        limit = int(cfg["split"]) if level == 2 else min(int(cfg["split"]), 22)
         sentences = re.split(r"(?<=[.!?])\s+", block)
         rebuilt: list[str] = []
         for sentence in sentences:
@@ -162,10 +166,22 @@ def _rewrite_block(block: str, level: int, changes: list[str]) -> str:
     return _tidy(block)
 
 
-def rewrite(text: str, level: int = 2, measure: bool = True) -> RewriteResult:
-    """Rewrite prose while leaving code, links and tables untouched."""
+def rewrite(
+    text: str,
+    level: int = 2,
+    tone: str = "neutral",
+    audit: bool = False,
+    measure: bool = True,
+) -> RewriteResult:
+    """Rewrite prose while leaving code, links and tables untouched.
+
+    tone picks how much mess to add (see rules.TONES). audit re-measures the result and
+    runs another pass while the score is still above 55, at most three times.
+    """
     if not 1 <= level <= MAX_LEVEL:
         raise ValueError(f"level must be between 1 and {MAX_LEVEL}")
+    if tone not in TONES:
+        raise ValueError(f"unknown tone: {tone}")
 
     masked = mask(text)
     changes: list[str] = []
@@ -183,11 +199,23 @@ def rewrite(text: str, level: int = 2, measure: bool = True) -> RewriteResult:
         if stripped.startswith(">"):
             quote = "> "
             stripped = stripped.lstrip(">").lstrip()
-        rewritten = _rewrite_block(stripped, level, changes)
+        rewritten = _rewrite_block(stripped, level, tone, changes)
         output.append(f"{prefix}{quote}{rewritten}")
 
     final = masked.restore("".join(output))
-    result = RewriteResult(text=final, level=level, changes=changes)
+
+    if audit:
+        for _ in range(2):
+            report = metrics.analyze(final)
+            if report.score < 55:
+                break
+            again = rewrite(final, level=level, tone=tone, audit=False, measure=False)
+            if again.text == final:
+                break
+            changes.extend(again.changes)
+            final = again.text
+
+    result = RewriteResult(text=final, level=level, tone=tone, changes=changes)
     if measure:
         result.before = metrics.analyze(text)
         result.after = metrics.analyze(final)
