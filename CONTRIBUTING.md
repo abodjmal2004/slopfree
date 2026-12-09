@@ -5,7 +5,7 @@ specific ones:
 
 1. **A phrase-table entry** with a real before/after. Open an issue with the sentence you saw
    and the sentence you would write instead. If it is a pattern and not a one-off, it belongs
-   in `src/noslop/rules.py`.
+   in `src/slopfree/rules.py`.
 2. **A new signal** with a source. Anything that goes into the score needs a reason to be
    there and a rough idea of its weight.
 3. **A test that fails on a real document.** Paste the paragraph, add the assertion.
@@ -25,5 +25,5 @@ optional `llm` extra, never in the default path.
 ## Pull requests
 
 - One change per PR, with a test.
-- Keep `noslop rewrite` idempotent-ish: a second pass over the output should change little.
+- Keep `slopfree rewrite` idempotent-ish: a second pass over the output should change little.
 - Do not let the rewriter touch code blocks. That invariant is tested; keep it tested.

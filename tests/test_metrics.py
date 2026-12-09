@@ -1,4 +1,4 @@
-from noslop.metrics import analyze, grade_for
+from slopfree.metrics import analyze, grade_for
 
 GENERATED = (
     "In today's fast-paced world, it is important to note that observability has become a "
@@ -58,7 +58,7 @@ def test_grades_cover_the_whole_range():
 
 
 def test_sentence_flags_point_at_reasons():
-    from noslop.metrics import sentence_flags
+    from slopfree.metrics import sentence_flags
 
     flags = sentence_flags(GENERATED)
     assert flags
@@ -67,6 +67,6 @@ def test_sentence_flags_point_at_reasons():
 
 
 def test_clean_text_has_no_flags():
-    from noslop.metrics import sentence_flags
+    from slopfree.metrics import sentence_flags
 
     assert sentence_flags("I went home. It rained.") == []

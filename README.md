@@ -1,20 +1,20 @@
-# noslop
+# slopfree
 
 Measure AI-sounding prose and rewrite it into something a person would write.
 
-[![CI](https://github.com/abodjmal2004/noslop/actions/workflows/ci.yml/badge.svg)](https://github.com/abodjmal2004/noslop/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/noslop.svg)](https://pypi.org/project/noslop/)
-[![Python](https://img.shields.io/pypi/pyversions/noslop.svg)](https://pypi.org/project/noslop/)
+[![CI](https://github.com/abodjmal2004/slopfree/actions/workflows/ci.yml/badge.svg)](https://github.com/abodjmal2004/slopfree/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/slopfree.svg)](https://pypi.org/project/slopfree/)
+[![Python](https://img.shields.io/pypi/pyversions/slopfree.svg)](https://pypi.org/project/slopfree/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 ```
-$ noslop check post.md
+$ slopfree check post.md
 post.md   78/100  [███████████████·····]  generated
   211 words · 9 sentences · burstiness 0.21 · contractions 0.0% · phrases 3.8/100w
   signals: phrase density: 1.00, low burstiness: 0.97, few contractions: 1.00
   phrases: furthermore, leverage, myriad, in order to, it is important to note that
 
-$ noslop rewrite post.md --diff
+$ slopfree rewrite post.md --diff
 post.md: 78 -> 34 (17 changes, level 2 plumbing)
 ```
 
@@ -30,21 +30,21 @@ most likely path, so it is uniform. Steady 20-word sentences. `Furthermore` and 
 load-bearing joints. Three-item lists. "It is important to note that" before every claim.
 Em dashes everywhere. No contractions, no asides, no five-word sentence after a forty-word one.
 
-`noslop` measures that shape and then edits against it. It is a linter and a formatter for
+`slopfree` measures that shape and then edits against it. It is a linter and a formatter for
 prose, in the same spirit as a code formatter: deterministic, offline, no model calls, and
 reviewable as a diff.
 
 ## Install
 
 ```bash
-pip install noslop
+pip install slopfree
 ```
 
 No dependencies. Python 3.9 to 3.13.
 
 ## The slop score
 
-`noslop check` prints a number from 0 to 100. Higher means more generated-looking.
+`slopfree check` prints a number from 0 to 100. Higher means more generated-looking.
 
 | Score | Grade | What it usually means |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ The score is a weighted sum of seven measured signals:
 `--explain` prints the sentences that carried each signal, so you know where to start:
 
 ```
-$ noslop check post.md --explain
+$ slopfree check post.md --explain
   · Furthermore, teams that leverage comprehensive telemetry are able to delve into the root...
       phrase: delve into, phrase: delve
 ```
@@ -79,17 +79,17 @@ $ noslop check post.md --explain
 Three levels, each a superset of the one before:
 
 ```bash
-noslop rewrite post.md --level 1    # vocabulary only
-noslop rewrite post.md --level 2    # + contractions, filler, wordy connectors, splitting
-noslop rewrite post.md --level 3    # + dashes and semicolons broken up, intensifiers dropped
+slopfree rewrite post.md --level 1    # vocabulary only
+slopfree rewrite post.md --level 2    # + contractions, filler, wordy connectors, splitting
+slopfree rewrite post.md --level 3    # + dashes and semicolons broken up, intensifiers dropped
 ```
 
 ```bash
-noslop rewrite post.md --tone academic   # keep the expanded, formal register
-noslop rewrite post.md --audit           # measure, rewrite again while still above 55
-noslop rewrite post.md --diff       # review before you keep it
-noslop rewrite post.md --in-place   # write it back
-noslop rewrite docs/ --output clean.md
+slopfree rewrite post.md --tone academic   # keep the expanded, formal register
+slopfree rewrite post.md --audit           # measure, rewrite again while still above 55
+slopfree rewrite post.md --diff       # review before you keep it
+slopfree rewrite post.md --in-place   # write it back
+slopfree rewrite docs/ --output clean.md
 ```
 
 What it does, in order:
@@ -135,12 +135,12 @@ The rule pass has a ceiling — it can fix how a sentence is built, not how an a
 structured. If you want the stronger pass:
 
 ```bash
-pip install "noslop[llm]"
+pip install "slopfree[llm]"
 export OPENAI_API_KEY=...
 ```
 
 ```python
-from noslop.llm import rewrite_with_llm
+from slopfree.llm import rewrite_with_llm
 
 clean = rewrite_with_llm(paragraph, model="gpt-4o-mini")
 ```
@@ -151,7 +151,7 @@ no added summary. Any OpenAI-compatible endpoint works through `OPENAI_API_BASE`
 ## Library
 
 ```python
-from noslop import analyze, rewrite
+from slopfree import analyze, rewrite
 
 report = analyze(text)
 print(report.score, report.grade, report.signals)
@@ -163,23 +163,23 @@ print(result.before.score, "->", result.after.score, f"({result.change_count} ch
 
 ## Exit codes
 
-`noslop check` returns `0` when everything is under the limit, `1` when a file scores above
+`slopfree check` returns `0` when everything is under the limit, `1` when a file scores above
 `--max-score`, and `2` on bad usage. That makes it usable as a pre-commit hook:
 
 ```yaml
 # .pre-commit-config.yaml
 - repo: local
   hooks:
-    - id: noslop
+    - id: slopfree
       name: no AI-sounding prose in docs
-      entry: noslop check --max-score 55
+      entry: slopfree check --max-score 55
       language: system
       files: \.md$
 ```
 
 ```bash
 # or directly
-noslop check README.md --max-score 55 || echo "rewrite this draft first"
+slopfree check README.md --max-score 55 || echo "rewrite this draft first"
 ```
 
 ## Honest limits

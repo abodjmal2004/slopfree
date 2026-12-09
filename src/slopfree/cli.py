@@ -1,4 +1,4 @@
-"""Command line interface: `noslop check`, `noslop rewrite`, `noslop score`."""
+"""Command line interface: `slopfree check`, `slopfree rewrite`, `slopfree score`."""
 
 from __future__ import annotations
 
@@ -24,14 +24,14 @@ def _read(paths: list[str]) -> list[tuple[Path, str]]:
     for raw in paths:
         path = Path(raw)
         if not path.exists():
-            raise SystemExit(f"noslop: no such file: {path}")
+            raise SystemExit(f"slopfree: no such file: {path}")
         if path.is_dir():
             for child in sorted(path.rglob("*.md")):
                 files.append((child, child.read_text(encoding="utf-8")))
         else:
             files.append((path, path.read_text(encoding="utf-8")))
     if not files:
-        raise SystemExit("noslop: no files matched")
+        raise SystemExit("slopfree: no files matched")
     return files
 
 
@@ -100,7 +100,7 @@ def cmd_score(args: argparse.Namespace) -> int:
 
 def cmd_rewrite(args: argparse.Namespace) -> int:
     if args.in_place and args.output:
-        raise SystemExit("noslop: --in-place and --output are mutually exclusive")
+        raise SystemExit("slopfree: --in-place and --output are mutually exclusive")
     files = _read(args.paths)
     for path, text in files:
         if args.roundtrip:
@@ -131,10 +131,10 @@ def cmd_rewrite(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="noslop",
+        prog="slopfree",
         description="Score prose for AI-sounding patterns and rewrite it into plainer English.",
     )
-    parser.add_argument("--version", action="version", version=f"noslop {__version__}")
+    parser.add_argument("--version", action="version", version=f"slopfree {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     check = sub.add_parser("check", help="score files and list the signals")
@@ -187,7 +187,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--roundtrip",
         metavar="L1,L2,...",
         help="translate the text out through these languages and back first "
-        "(needs 'pip install noslop[llm]'; costs one API call per hop)",
+        "(needs 'pip install slopfree[llm]'; costs one API call per hop)",
     )
     rw.set_defaults(func=cmd_rewrite)
     return parser

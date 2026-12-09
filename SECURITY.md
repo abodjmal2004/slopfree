@@ -1,6 +1,6 @@
 # Security
 
-`noslop` is a text processing library. It makes no network requests in its default path, and
+`slopfree` is a text processing library. It makes no network requests in its default path, and
 it never executes the content it reads.
 
 The optional `llm` extra sends text to the endpoint you configure (`OPENAI_API_BASE`) using

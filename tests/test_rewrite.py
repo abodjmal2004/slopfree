@@ -1,8 +1,8 @@
 import pytest
 
-from noslop import rewrite
-from noslop.rewrite import diff_lines
-from noslop.text import split_sentences
+from slopfree import rewrite
+from slopfree.rewrite import diff_lines
+from slopfree.text import split_sentences
 
 SAMPLE = (
     "# Why teams adopt observability\n\n"

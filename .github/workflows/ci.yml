@@ -26,4 +26,4 @@ jobs:
       - name: Test
         run: pytest -q
       - name: Self-check the README
-        run: noslop check README.md --max-score 70
+        run: slopfree check README.md --max-score 70

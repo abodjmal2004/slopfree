@@ -1,4 +1,4 @@
-"""noslop: measure AI-sounding prose and rewrite it into something a person would write."""
+"""slopfree: measure AI-sounding prose and rewrite it into something a person would write."""
 
 from __future__ import annotations
 

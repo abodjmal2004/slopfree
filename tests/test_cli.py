@@ -1,6 +1,6 @@
 import json
 
-from noslop.cli import main
+from slopfree.cli import main
 
 GENERATED = (
     "In today's fast-paced world, it is important to note that observability has become a "

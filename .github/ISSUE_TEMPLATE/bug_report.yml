@@ -13,7 +13,7 @@ body:
     id: command
     attributes:
       label: Command
-      placeholder: noslop check post.md --json
+      placeholder: slopfree check post.md --json
     validations:
       required: true
   - type: textarea
@@ -26,5 +26,5 @@ body:
   - type: input
     id: version
     attributes:
-      label: noslop version
+      label: slopfree version
       placeholder: 0.1.0

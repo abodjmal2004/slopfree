@@ -2,7 +2,7 @@
 
 The rule pass is deterministic and offline; it also has a ceiling, because it cannot
 restructure an argument. This module hands a paragraph to a chat model with strict
-instructions and returns the rewrite. It is opt-in (`pip install noslop[llm]`) and never
+instructions and returns the rewrite. It is opt-in (`pip install slopfree[llm]`) and never
 runs unless you ask for it.
 """
 
@@ -34,11 +34,11 @@ def rewrite_with_llm(
     base_url: str | None = None,
     temperature: float = 0.7,
 ) -> str:
-    """Rewrite a passage with a chat model. Requires `pip install noslop[llm]`."""
+    """Rewrite a passage with a chat model. Requires `pip install slopfree[llm]`."""
     try:
         from openai import OpenAI
     except ImportError as error:  # pragma: no cover - depends on the environment
-        raise LLMUnavailable("install the extra first: pip install 'noslop[llm]'") from error
+        raise LLMUnavailable("install the extra first: pip install 'slopfree[llm]'") from error
 
     key = api_key or os.environ.get("OPENAI_API_KEY")
     if not key:
@@ -98,7 +98,7 @@ def roundtrip(
     try:
         from openai import OpenAI
     except ImportError as error:  # pragma: no cover - depends on the environment
-        raise LLMUnavailable("install the extra first: pip install 'noslop[llm]'") from error
+        raise LLMUnavailable("install the extra first: pip install 'slopfree[llm]'") from error
 
     key = api_key or os.environ.get("OPENAI_API_KEY")
     if not key:

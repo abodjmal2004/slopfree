@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "noslop"
+name = "slopfree"
 version = "0.1.0"
 description = "Measure and rewrite AI-sounding prose: a slop score plus a deterministic de-slopping pass."
 readme = "README.md"
@@ -31,16 +31,16 @@ llm = ["openai>=1.40"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.urls]
-Homepage = "https://github.com/abodjmal2004/noslop"
-Repository = "https://github.com/abodjmal2004/noslop"
-Issues = "https://github.com/abodjmal2004/noslop/issues"
-Changelog = "https://github.com/abodjmal2004/noslop/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/abodjmal2004/slopfree"
+Repository = "https://github.com/abodjmal2004/slopfree"
+Issues = "https://github.com/abodjmal2004/slopfree/issues"
+Changelog = "https://github.com/abodjmal2004/slopfree/blob/main/CHANGELOG.md"
 
 [project.scripts]
-noslop = "noslop.cli:main"
+slopfree = "slopfree.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/noslop"]
+packages = ["src/slopfree"]
 
 [tool.ruff]
 line-length = 100
