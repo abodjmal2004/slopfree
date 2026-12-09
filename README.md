@@ -1,0 +1,205 @@
+# noslop
+
+Measure AI-sounding prose and rewrite it into something a person would write.
+
+[![CI](https://github.com/abodjmal2004/noslop/actions/workflows/ci.yml/badge.svg)](https://github.com/abodjmal2004/noslop/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/noslop.svg)](https://pypi.org/project/noslop/)
+[![Python](https://img.shields.io/pypi/pyversions/noslop.svg)](https://pypi.org/project/noslop/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+```
+$ noslop check post.md
+post.md   78/100  [███████████████·····]  generated
+  211 words · 9 sentences · burstiness 0.21 · contractions 0.0% · phrases 3.8/100w
+  signals: phrase density: 1.00, low burstiness: 0.97, few contractions: 1.00
+  phrases: furthermore, leverage, myriad, in order to, it is important to note that
+
+$ noslop rewrite post.md --diff
+post.md: 78 -> 34 (17 changes, level 2 plumbing)
+```
+
+## Why
+
+Every "AI detector" you have seen is doing one of two things: scoring text with a language
+model and looking at how *surprised* it is, or measuring surface statistics — sentence length
+variance, connective repetition, vocabulary distribution — and comparing them to corpora of
+human and generated text. None of them know who wrote anything. They notice a shape.
+
+That shape is real, and it is mostly a style problem: generated prose sits on the model's
+most likely path, so it is uniform. Steady 20-word sentences. `Furthermore` and `Moreover` as
+load-bearing joints. Three-item lists. "It is important to note that" before every claim.
+Em dashes everywhere. No contractions, no asides, no five-word sentence after a forty-word one.
+
+`noslop` measures that shape and then edits against it. It is a linter and a formatter for
+prose, in the same spirit as a code formatter: deterministic, offline, no model calls, and
+reviewable as a diff.
+
+## Install
+
+```bash
+pip install noslop
+```
+
+No dependencies. Python 3.9 to 3.13.
+
+## The slop score
+
+`noslop check` prints a number from 0 to 100. Higher means more generated-looking.
+
+| Score | Grade | What it usually means |
+| --- | --- | --- |
+| 0–34 | `human` | uneven rhythm, contractions, ordinary vocabulary |
+| 35–54 | `mixed` | edited but flat, or a person writing in a formal register |
+| 55–74 | `suspect` | uniform sentences, stock connectives, hedging |
+| 75–100 | `generated` | the default-completion shape |
+
+The score is a weighted sum of seven measured signals:
+
+| Signal | What is measured | Why |
+| --- | --- | --- |
+| phrase density | hits from a curated list of over-used phrases per 100 words | `delve`, `leverage`, `myriad`, `in order to`, `it is important to note` |
+| burstiness | standard deviation of sentence length ÷ mean | generated text is uniform; people are not |
+| contractions | `don't`, `it's`, `we're` per word | models write the expanded form by default |
+| sentence uniformity | share of sentences between 15 and 25 words | the tell-tale middle band |
+| hedging | `it is worth noting`, `arguably`, `essentially` | padding that adds no claim |
+| punctuation habits | em dashes and semicolons per 1000 words | a stylistic fingerprint, not a crime |
+| opener repetition | how often the same first word starts a sentence | `The … The … The …` |
+
+`--json` returns every number, so you can plot it, gate CI on it, or diff two drafts.
+
+## The rewrite
+
+Three levels, each a superset of the one before:
+
+```bash
+noslop rewrite post.md --level 1    # vocabulary only
+noslop rewrite post.md --level 2    # + contractions, filler, wordy connectors, splitting
+noslop rewrite post.md --level 3    # + dashes and semicolons broken up, intensifiers dropped
+```
+
+```bash
+noslop rewrite post.md --diff       # review before you keep it
+noslop rewrite post.md --in-place   # write it back
+noslop rewrite docs/ --output clean.md
+```
+
+What it does, in order:
+
+1. **Vocabulary** — `delve into` → `get into`, `leverage` → `use`, `myriad` → `many`,
+   `robust` → `solid`, `comprehensive` → `full`, `in today's fast-paced world` → `right now`.
+2. **Plumbing** — `it is` → `it's`, `do not` → `don't`; `in order to` → `to`,
+   `due to the fact that` → `because`, `a number of` → `several`; leading `Furthermore,`
+   and `Moreover,` are deleted, not replaced; long sentences are split at a coordinating
+   conjunction.
+3. **Rhythm** — spaced em dashes become commas, semicolons become full stops, weak
+   intensifiers (`very`, `really`, `basically`) are dropped, sentences over 22 words are
+   split again.
+
+It never invents a claim, never reorders an argument, and never touches code.
+
+### What it will not touch
+
+Markdown is parsed before anything is rewritten. Fenced code, inline code, URLs, link
+destinations, HTML tags, YAML front matter and tables are masked, rewritten around, and
+restored byte for byte:
+
+````markdown
+```python
+client = OpenAI(api_key="sk-...")  # not a sentence, not rewritten
+```
+````
+
+That guarantee is covered by tests, because a rewriter that edits inside a code block is a
+rewriter that breaks documentation.
+
+## Optional: let a model do the rewriting
+
+The rule pass has a ceiling — it can fix how a sentence is built, not how an argument is
+structured. If you want the stronger pass:
+
+```bash
+pip install "noslop[llm]"
+export OPENAI_API_KEY=...
+```
+
+```python
+from noslop.llm import rewrite_with_llm
+
+clean = rewrite_with_llm(paragraph, model="gpt-4o-mini")
+```
+
+The prompt is strict: keep every fact and code snippet, vary sentence length, no new claims,
+no added summary. Any OpenAI-compatible endpoint works through `OPENAI_API_BASE`.
+
+## Library
+
+```python
+from noslop import analyze, rewrite
+
+report = analyze(text)
+print(report.score, report.grade, report.signals)
+
+result = rewrite(text, level=2)
+print(result.text)
+print(result.before.score, "->", result.after.score, f"({result.change_count} changes)")
+```
+
+## Exit codes
+
+`noslop check` returns `0` when everything is under the limit, `1` when a file scores above
+`--max-score`, and `2` on bad usage. That makes it usable as a pre-commit hook:
+
+```yaml
+# .pre-commit-config.yaml
+- repo: local
+  hooks:
+    - id: noslop
+      name: no AI-sounding prose in docs
+      entry: noslop check --max-score 55
+      language: system
+      files: \.md$
+```
+
+```bash
+# or directly
+noslop check README.md --max-score 55 || echo "rewrite this draft first"
+```
+
+## Honest limits
+
+This is the part most tools in this space skip.
+
+- **No detector is a ground truth.** Detectors disagree with each other and with reality;
+  they flag human writing (non-native English, formal academic prose, translated text) and
+  pass generated text every day. A score here is a style measurement, not a verdict about
+  authorship, and nothing in this package can promise that a specific detector will return a
+  specific answer.
+- **The rule pass is shallow by design.** It changes surface features, which is exactly what
+  surface classifiers look at, but a model-based detector also scores meaning-level
+  predictability. Paraphrasing with `rewrite_with_llm` moves that number more; it still does
+  not guarantee anything.
+- **Round-trip translation is not a shortcut.** Translating out to another language and back
+  ("laundering") does add entropy, and it mangles facts, names and numbers on the way. It is
+  also the first thing multilingual detectors were trained on. It is offered below only
+  because people ask, and because it is honest to show what it costs.
+- **Do not use this to pass off generated work as your own where that is prohibited.** Course
+  rules, journal policies and employer contracts are about disclosure, not about style
+  detection. This tool makes text read more like a person wrote it; it does not make
+  undisclosed use acceptable.
+
+## Roadmap
+
+- [ ] sentence-level paraphrase pass with a local model, no API key
+- [ ] `--check-links` mode: compare two drafts sentence by sentence
+- [ ] more phrase tables: Arabic, Spanish, German
+- [ ] VS Code extension: score on save, quick fix per signal
+
+## Contributing
+
+Issues and pull requests are welcome. The useful contributions are phrase-table entries with
+a real before/after, new signals with a citation, and tests that fail on a real document. See
+[CONTRIBUTING.md](./CONTRIBUTING.md).
+
+## License
+
+MIT. See [LICENSE](./LICENSE).

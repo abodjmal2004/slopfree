@@ -1,0 +1,17 @@
+name: Feature request
+description: A signal, a phrase, or a rewrite rule that is missing
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What does the tool miss?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Before and after
+      description: One sentence as it is now, one as it should read
+    validations:
+      required: true

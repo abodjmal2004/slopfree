@@ -1,0 +1,30 @@
+name: Bug report
+description: Something is wrong with the score or the rewrite
+labels: [bug]
+body:
+  - type: textarea
+    id: input
+    attributes:
+      label: Input text
+      description: The smallest paragraph that reproduces it
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      placeholder: noslop check post.md --json
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What happened
+      description: Output, score, and what you expected instead
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: noslop version
+      placeholder: 0.1.0
